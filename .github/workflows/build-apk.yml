@@ -16,27 +16,29 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar ultimo APK de exteraGram
+      - name: Descargar ultimo APK base
         run: |
-          URL=$(curl -s https://github.com | grep "browser_download_url.*arm64-v8a.apk" | cut -d '"' -f 4)
+          URL=$(curl -s https://github.com | grep "browser_download_url.*\.apk" | head -n 1 | cut -d '"' -f 4)
           echo "Descargando desde: $URL"
           curl -L -o base.apk "$URL"
 
-      - name: Descargar herramienta de personalizacion (APK Editor)
+      - name: Descargar APKEditor
         run: |
-          EDITOR_URL=$(curl -s https://github.com | grep "browser_download_url.*\.jar" | cut -d '"' -f 4)
+          EDITOR_URL=$(curl -s https://github.com | grep "browser_download_url.*\.jar" | head -n 1 | cut -d '"' -f 4)
+          echo "Descargando editor desde: $EDITOR_URL"
           curl -L -o apkeditor.jar "$EDITOR_URL"
 
       - name: Descompilar y cambiar Nombre y Paquete
         run: |
           java -jar apkeditor.jar d -i base.apk -o decompiled
-          sed -i "s/exteraGram/${{ github.event.inputs.app_name }}/g" decompiled/resources/package_1/res/values*/strings.xml
-          sed -i "s/com.exteragram.messenger/${{ github.event.inputs.package_name }}/g" decompiled/AndroidManifest.xml
+          find decompiled/resources -name "strings.xml" -exec sed -i "s/exteraless/${{ github.event.inputs.app_name }}/g" {} +
+          find decompiled/resources -name "strings.xml" -exec sed -i "s/exteraGram/${{ github.event.inputs.app_name }}/g" {} +
+          sed -i "s/com.exteraless.app/${{ github.event.inputs.package_name }}/g" decompiled/AndroidManifest.xml
           java -jar apkeditor.jar b -i decompiled -o unsigned.apk
 
       - name: Firmar APK para Android
         run: |
-          keytool -genkey -v -keystore my-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-alias -storepass 123456 -keypass 123456 -dname "CN=SuperGram, OU=App, O=Custom, L=Chile, S=OHiggins, C=CL"
+          keytool -genkey -v -keystore my-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-alias -storepass 123456 -keypass 123456 -dname "CN=SuperGram, OU=App, O=Custom, L=Rancagua, S=OHiggins, C=CL"
           BUILD_TOOLS=$(find /usr/local/lib/android/sdk/build-tools -maxdepth 1 | sort -V | tail -n 1)
           $BUILD_TOOLS/zipalign -v -p 4 unsigned.apk aligned.apk
           $BUILD_TOOLS/apksigner sign --ks my-release-key.jks --ks-pass pass:123456 --key-pass pass:123456 --out SuperTelegram-Listo.apk aligned.apk
