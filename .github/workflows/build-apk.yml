@@ -16,17 +16,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar ultimo APK base (exteraless)
+      - name: Descargar APK base (exteraless 13.3.1)
         run: |
-          URL=$(curl -s "https://github.com" | grep "browser_download_url.*arm64-v8a.*\.apk" | head -n 1 | cut -d '"' -f 4)
-          echo "Descargando APK desde: $URL"
-          curl -L -f -o base.apk "$URL"
+          curl -L -f -o base.apk "https://github.com"
 
-      - name: Descargar APKEditor
+      - name: Descargar APKEditor 1.4.9
         run: |
-          EDITOR_URL=$(curl -s "https://github.com" | grep "browser_download_url.*\.jar" | head -n 1 | cut -d '"' -f 4)
-          echo "Descargando APKEditor desde: $EDITOR_URL"
-          curl -L -f -o apkeditor.jar "$EDITOR_URL"
+          curl -L -f -o apkeditor.jar "https://github.com"
 
       - name: Descompilar y cambiar Nombre y Paquete
         run: |
