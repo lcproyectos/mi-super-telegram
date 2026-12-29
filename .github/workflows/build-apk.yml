@@ -16,23 +16,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar ultimo APK base
+      - name: Descargar ultimo APK base (exteraless)
         run: |
-          URL=$(curl -s https://github.com | grep "browser_download_url.*\.apk" | head -n 1 | cut -d '"' -f 4)
-          echo "Descargando desde: $URL"
-          curl -L -o base.apk "$URL"
+          URL=$(curl -s "https://github.com" | grep "browser_download_url.*arm64-v8a.*\.apk" | head -n 1 | cut -d '"' -f 4)
+          echo "Descargando APK desde: $URL"
+          curl -L -f -o base.apk "$URL"
 
       - name: Descargar APKEditor
         run: |
-          EDITOR_URL=$(curl -s https://github.com | grep "browser_download_url.*\.jar" | head -n 1 | cut -d '"' -f 4)
-          echo "Descargando editor desde: $EDITOR_URL"
-          curl -L -o apkeditor.jar "$EDITOR_URL"
+          EDITOR_URL=$(curl -s "https://github.com" | grep "browser_download_url.*\.jar" | head -n 1 | cut -d '"' -f 4)
+          echo "Descargando APKEditor desde: $EDITOR_URL"
+          curl -L -f -o apkeditor.jar "$EDITOR_URL"
 
       - name: Descompilar y cambiar Nombre y Paquete
         run: |
           java -jar apkeditor.jar d -i base.apk -o decompiled
           find decompiled/resources -name "strings.xml" -exec sed -i "s/exteraless/${{ github.event.inputs.app_name }}/g" {} +
-          find decompiled/resources -name "strings.xml" -exec sed -i "s/exteraGram/${{ github.event.inputs.app_name }}/g" {} +
           sed -i "s/com.exteraless.app/${{ github.event.inputs.package_name }}/g" decompiled/AndroidManifest.xml
           java -jar apkeditor.jar b -i decompiled -o unsigned.apk
 
