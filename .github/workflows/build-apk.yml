@@ -16,13 +16,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar APK base (exteraless 13.3.1)
+      - name: Descargar APK base (exteraless)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -L -f -o base.apk "https://github.com"
+          gh release download -R exteraless/exteraless -p "*arm64*.apk" -O base.apk || gh release download -R exteraless/exteraless -p "*.apk" -O base.apk
 
-      - name: Descargar APKEditor 1.4.9
+      - name: Descargar APKEditor
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -L -f -o apkeditor.jar "https://github.com"
+          gh release download -R REAndroid/APKEditor -p "*.jar" -O apkeditor.jar
 
       - name: Descompilar y cambiar Nombre y Paquete
         run: |
