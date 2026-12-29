@@ -1,0 +1,48 @@
+name: Crear Mi Super Telegram
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: 'Nombre de tu App'
+        required: true
+        default: 'SuperGram'
+      package_name:
+        description: 'ID unico de paquete (sin espacios)'
+        required: true
+        default: 'com.miapp.supergram'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar ultimo APK de exteraGram
+        run: |
+          URL=$(curl -s https://github.com | grep "browser_download_url.*arm64-v8a.apk" | cut -d '"' -f 4)
+          echo "Descargando desde: $URL"
+          curl -L -o base.apk "$URL"
+
+      - name: Descargar herramienta de personalizacion (APK Editor)
+        run: |
+          EDITOR_URL=$(curl -s https://github.com | grep "browser_download_url.*\.jar" | cut -d '"' -f 4)
+          curl -L -o apkeditor.jar "$EDITOR_URL"
+
+      - name: Descompilar y cambiar Nombre y Paquete
+        run: |
+          java -jar apkeditor.jar d -i base.apk -o decompiled
+          sed -i "s/exteraGram/${{ github.event.inputs.app_name }}/g" decompiled/resources/package_1/res/values*/strings.xml
+          sed -i "s/com.exteragram.messenger/${{ github.event.inputs.package_name }}/g" decompiled/AndroidManifest.xml
+          java -jar apkeditor.jar b -i decompiled -o unsigned.apk
+
+      - name: Firmar APK para Android
+        run: |
+          keytool -genkey -v -keystore my-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-alias -storepass 123456 -keypass 123456 -dname "CN=SuperGram, OU=App, O=Custom, L=Chile, S=OHiggins, C=CL"
+          BUILD_TOOLS=$(find /usr/local/lib/android/sdk/build-tools -maxdepth 1 | sort -V | tail -n 1)
+          $BUILD_TOOLS/zipalign -v -p 4 unsigned.apk aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks my-release-key.jks --ks-pass pass:123456 --key-pass pass:123456 --out SuperTelegram-Listo.apk aligned.apk
+
+      - name: Subir APK terminado
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuperTelegram-APK
+          path: SuperTelegram-Listo.apk
